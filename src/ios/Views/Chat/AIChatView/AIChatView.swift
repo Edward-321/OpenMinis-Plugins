@@ -534,6 +534,52 @@ struct AIChatView: View {
     /// (file was deleted, the session was pruned, or iCloud hasn't synced yet).
     @State var missingMinisFileName: String?
 
+    // Keep receipt handling outside the large SwiftUI body expression.
+    private func handleHostPreviewReceipt(_ item: MinisPreviewPresentation) {
+        guard item.sessionID == vm.sessionId else { return }
+        let broker = MinisPreviewReceiptBroker.shared
+        guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
+              !MinisOpenURLBroker.shared.toolSheetVisible,
+              !MinisOpenURLBroker.shared.terminalVisible,
+              receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
+              fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
+              previewVideoFile == nil, previewAudioFile == nil,
+              previewTextFile == nil, previewMarkdownFile == nil,
+              previewDocumentFile == nil, shareFile == nil else {
+            Task { @MainActor in await broker.rejectPending(item.id) }
+            return
+        }
+        let expectedSessionID = vm.sessionId
+        Task { @MainActor in
+            guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
+                  vm.sessionId == expectedSessionID,
+                  !MinisOpenURLBroker.shared.toolSheetVisible,
+                  !MinisOpenURLBroker.shared.terminalVisible,
+                  receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
+                  fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
+                  previewVideoFile == nil, previewAudioFile == nil,
+                  previewTextFile == nil, previewMarkdownFile == nil,
+                  previewDocumentFile == nil, shareFile == nil else {
+                await broker.rejectPending(item.id)
+                return
+            }
+            guard let claimed = await broker.claim(item.id, sessionID: expectedSessionID) else { return }
+            guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
+                  vm.sessionId == expectedSessionID,
+                  !MinisOpenURLBroker.shared.toolSheetVisible,
+                  !MinisOpenURLBroker.shared.terminalVisible,
+                  receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
+                  fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
+                  previewVideoFile == nil, previewAudioFile == nil,
+                  previewTextFile == nil, previewMarkdownFile == nil,
+                  previewDocumentFile == nil, shareFile == nil else {
+                await broker.rejectClaimed(item.id)
+                return
+            }
+            receiptPreview = claimed
+        }
+    }
+
     var body: some View {
         // [T-ios-chat-body-stack-erase] Type-erase the page's content before
         // the ~80-modifier chain below. Most of those modifiers (.sheet,
@@ -1079,48 +1125,7 @@ struct AIChatView: View {
             MinisOpenURLBroker.shared.consume()
         }
         .onReceive(MinisPreviewReceiptBroker.shared.$pending.compactMap { $0 }.receive(on: RunLoop.main)) { item in
-            guard item.sessionID == vm.sessionId else { return }
-            let broker = MinisPreviewReceiptBroker.shared
-            guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
-                  !MinisOpenURLBroker.shared.toolSheetVisible,
-                  !MinisOpenURLBroker.shared.terminalVisible,
-                  receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
-                  fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
-                  previewVideoFile == nil, previewAudioFile == nil,
-                  previewTextFile == nil, previewMarkdownFile == nil,
-                  previewDocumentFile == nil, shareFile == nil else {
-                Task { @MainActor in await broker.rejectPending(item.id) }
-                return
-            }
-            let expectedSessionID = vm.sessionId
-            Task { @MainActor in
-                guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
-                      vm.sessionId == expectedSessionID,
-                      !MinisOpenURLBroker.shared.toolSheetVisible,
-                      !MinisOpenURLBroker.shared.terminalVisible,
-                      receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
-                      fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
-                      previewVideoFile == nil, previewAudioFile == nil,
-                      previewTextFile == nil, previewMarkdownFile == nil,
-                      previewDocumentFile == nil, shareFile == nil else {
-                    await broker.rejectPending(item.id)
-                    return
-                }
-                guard let claimed = await broker.claim(item.id, sessionID: expectedSessionID) else { return }
-                guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
-                      vm.sessionId == expectedSessionID,
-                      !MinisOpenURLBroker.shared.toolSheetVisible,
-                      !MinisOpenURLBroker.shared.terminalVisible,
-                      receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
-                      fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
-                      previewVideoFile == nil, previewAudioFile == nil,
-                      previewTextFile == nil, previewMarkdownFile == nil,
-                      previewDocumentFile == nil, shareFile == nil else {
-                    await broker.rejectClaimed(item.id)
-                    return
-                }
-                receiptPreview = claimed
-            }
+            handleHostPreviewReceipt(item)
         }
         .sheet(item: $receiptPreview) { item in
             HostPreviewReceiptView(presentation: item)
