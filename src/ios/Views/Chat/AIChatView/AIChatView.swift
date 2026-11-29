@@ -432,6 +432,10 @@ struct AIChatView: View {
     /// frame of the common (wide) case.
     @State var inputBottomRowWidth: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
+    /// Live, per-view storage for tasks that outlive an Environment snapshot.
+    /// Fail closed until onAppear; lifecycle callbacks update the same @State
+    /// location read both before and after the asynchronous receipt claim.
+    @State private var receiptSceneIsActive = false
 
     // MARK: - [T-ipad-composer-resize] Draggable composer height (iPad only)
 
@@ -519,6 +523,7 @@ struct AIChatView: View {
     @State var previewTextFile: URL?
     @State var previewMarkdownFile: URL?
     @State var previewHTMLFile: URL?
+    @State private var receiptPreview: MinisPreviewPresentation?
     @State var previewDocumentFile: URL?
     @State var shareFile: URL?
     @State var safariURL: URL?
@@ -1073,6 +1078,53 @@ struct AIChatView: View {
             }
             MinisOpenURLBroker.shared.consume()
         }
+        .onReceive(MinisPreviewReceiptBroker.shared.$pending.compactMap { $0 }.receive(on: RunLoop.main)) { item in
+            guard item.sessionID == vm.sessionId else { return }
+            let broker = MinisPreviewReceiptBroker.shared
+            guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
+                  !MinisOpenURLBroker.shared.toolSheetVisible,
+                  !MinisOpenURLBroker.shared.terminalVisible,
+                  receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
+                  fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
+                  previewVideoFile == nil, previewAudioFile == nil,
+                  previewTextFile == nil, previewMarkdownFile == nil,
+                  previewDocumentFile == nil, shareFile == nil else {
+                Task { @MainActor in await broker.rejectPending(item.id) }
+                return
+            }
+            let expectedSessionID = vm.sessionId
+            Task { @MainActor in
+                guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
+                      vm.sessionId == expectedSessionID,
+                      !MinisOpenURLBroker.shared.toolSheetVisible,
+                      !MinisOpenURLBroker.shared.terminalVisible,
+                      receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
+                      fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
+                      previewVideoFile == nil, previewAudioFile == nil,
+                      previewTextFile == nil, previewMarkdownFile == nil,
+                      previewDocumentFile == nil, shareFile == nil else {
+                    await broker.rejectPending(item.id)
+                    return
+                }
+                guard let claimed = await broker.claim(item.id, sessionID: expectedSessionID) else { return }
+                guard receiptSceneIsActive, isChatViewVisible, !hasOverlayPresented,
+                      vm.sessionId == expectedSessionID,
+                      !MinisOpenURLBroker.shared.toolSheetVisible,
+                      !MinisOpenURLBroker.shared.terminalVisible,
+                      receiptPreview == nil, previewHTMLFile == nil, safariURL == nil,
+                      fullBrowserURL == nil, previewImageFile == nil, imageGallery == nil,
+                      previewVideoFile == nil, previewAudioFile == nil,
+                      previewTextFile == nil, previewMarkdownFile == nil,
+                      previewDocumentFile == nil, shareFile == nil else {
+                    await broker.rejectClaimed(item.id)
+                    return
+                }
+                receiptPreview = claimed
+            }
+        }
+        .sheet(item: $receiptPreview) { item in
+            HostPreviewReceiptView(presentation: item)
+        }
         .sheet(item: $previewHTMLFile) { fileURL in
             MinisHTMLPreviewView(fileURL: fileURL, onExpand: { _ in
                 fullBrowserIsLocal = true
@@ -1344,6 +1396,7 @@ struct AIChatView: View {
             }
         }
         .onAppear {
+            receiptSceneIsActive = scenePhase == .active
             wireComposerActions()
             // [OpenMinis#433] Back on screen with a page popped off it: this
             // new chat is in use again, so no other new chat may take it.
@@ -1526,6 +1579,7 @@ struct AIChatView: View {
             pageLeaveLatch.markAppeared()
         }))
         .onDisappear {
+            receiptSceneIsActive = false
             isChatViewVisible = false
             CrashBreadcrumbs.record("page.hide",
                                     detail: "chat:" + CrashBreadcrumbs.hash8(vm.sessionId ?? vm.draftId ?? "draft"))
@@ -1622,6 +1676,9 @@ struct AIChatView: View {
         // keyboard, no inset to ignore), and every docked appearance posts a
         // frame change that clears it.
         .onChange(of: scenePhase) { phase in
+            // Update shared State before any foreground/background handling.
+            // Existing claim Tasks must not re-read their captured Environment.
+            receiptSceneIsActive = phase == .active
             if phase == .active {
                 // [T-voice-inputbar-fg-stale-debounce] iOS changes safe area
                 // insets while backgrounded, causing onGeometryChange to fire

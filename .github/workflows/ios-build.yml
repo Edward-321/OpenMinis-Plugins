@@ -77,6 +77,26 @@ jobs:
           fi
           xcrun --sdk iphoneos metal --version
 
+      - name: Parse exact four host receipt Swift sources
+        run: |
+          set -euo pipefail
+          mkdir -p build/diagnostics
+          files=(
+            src/ios/Agent/Chat/MinisPreviewReceipt.swift
+            src/ios/Views/Chat/AIChatView/HostPreviewReceiptView.swift
+            src/ios/Agent/Chat/AIChatViewModel+ConcurrentTools.swift
+            src/ios/Views/Chat/AIChatView/AIChatView.swift
+          )
+          shasum -a 256 "${files[@]}" | tee build/diagnostics/receipt-source-sha256.txt
+          xcrun swiftc --version | tee build/diagnostics/receipt-swift-version.txt
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          for source in "${files[@]}"; do
+            echo "::group::Swift parse $source"
+            xcrun swiftc -frontend -parse -target arm64-apple-ios17.0 -sdk "$sdk" "$source" 2>&1 | tee -a build/diagnostics/receipt-parse.log
+            echo "PARSE_OK $source" | tee -a build/diagnostics/receipt-parse.log
+            echo '::endgroup::'
+          done
+
       - uses: actions/setup-go@v6
         with:
           go-version: ${{ inputs.go_version || '1.27.4' }}

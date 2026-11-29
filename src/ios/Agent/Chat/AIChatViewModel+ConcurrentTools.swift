@@ -512,6 +512,7 @@ extension AIChatViewModel {
             // much of it came from AOT images.
             let aojitToken = await AOJITShellStats.begin()
             let preSnapshot = snapshotMinisFiles()
+            let receiptSessionID = sessionId
             let result: CommandResult
             do {
                 var lineBuffer: [String] = []
@@ -574,7 +575,11 @@ extension AIChatViewModel {
                 #endif
                 result = try await executeCommand(command, timeout: timeout) { [weak self] line in
                     guard let self else { return }
-                    let (cleanedLine, capturedURLs) = MinisURLMarker.extract(from: line)
+                    let receiptLine = MinisPreviewRequestMarker.extract(from: line)
+                    // Defer receipt handling until the complete command output
+                    // is available, so the one-marker limit applies across the
+                    // whole command rather than independently to each line.
+                    let (cleanedLine, capturedURLs) = MinisURLMarker.extract(from: receiptLine.cleaned)
                     if !capturedURLs.isEmpty {
                         Task { @MainActor in
                             for raw in capturedURLs {
@@ -606,12 +611,16 @@ extension AIChatViewModel {
                 "[ToolExec] FINISHED shell_execute id=\(tu.id.prefix(20)) exit=\(result.exitCode)"
             )
             #endif
+            let receiptOutput = MinisPreviewRequestMarker.extract(from: result.output)
+            for payload in receiptOutput.payloads {
+                await MinisPreviewReceiptBroker.shared.receive(payload, sessionID: receiptSessionID)
+            }
             if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
                 let existingContent = messages[msgIdx].blocks[blockIdx].content
                 let hasStreamedContent = !existingContent.isEmpty
                     && !existingContent.hasSuffix("Executing...")
                 if !hasStreamedContent {
-                    let (cleaned, capturedURLs) = MinisURLMarker.extract(from: result.output)
+                    let (cleaned, capturedURLs) = MinisURLMarker.extract(from: receiptOutput.cleaned)
                     for raw in capturedURLs {
                         if let u = URL(string: raw),
                            MinisOpenURLBroker.isSupportedScheme(u.scheme) {
@@ -629,10 +638,10 @@ extension AIChatViewModel {
                 // concurrent execution — sibling shell tasks still need
                 // the signal to abort their own delay loops. The outer
                 // dispatcher resets it once per batch.
-                toolOutput = "<system-reminder>The user cancelled this operation. The returned result may be incomplete.</system-reminder>\n" + result.output
+                toolOutput = "<system-reminder>The user cancelled this operation. The returned result may be incomplete.</system-reminder>\n" + receiptOutput.cleaned
                 cancelledHere = true
             } else {
-                toolOutput = result.output
+                toolOutput = receiptOutput.cleaned
             }
             toolSuccess = result.exitCode == 0
 

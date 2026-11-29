@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B863902B44807AE98D692379 /* MinisPreviewReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83ECA1B12BE30DA234C5E278 /* MinisPreviewReceipt.swift */; };
+		77D423946B4F3251BECB79B0 /* HostPreviewReceiptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49E38270E28D67665286267 /* HostPreviewReceiptView.swift */; };
 		21FED4B7BB6F6D9476C9992E /* VoiceProvider+System.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88993FC8E3F0199C6638F664 /* VoiceProvider+System.swift */; };
 		241D530017827D7F0EB604DE /* VoiceProviderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2941B643B8A2F048A2B154E /* VoiceProviderFactory.swift */; };
 		2A4FD49F872431D703328384 /* VoiceOutputPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 424510790AF3FB2452D3CCE3 /* VoiceOutputPlayer.swift */; };
@@ -729,6 +731,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		83ECA1B12BE30DA234C5E278 /* MinisPreviewReceipt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinisPreviewReceipt.swift; sourceTree = "<group>"; };
+		D49E38270E28D67665286267 /* HostPreviewReceiptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HostPreviewReceiptView.swift; path = AIChatView/HostPreviewReceiptView.swift; sourceTree = "<group>"; };
 		0ED149397BEA7E0408C92688 /* GroupVoiceModelsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupVoiceModelsView.swift; sourceTree = "<group>"; };
 		0F5379380323FA8C6477708C /* GroupSlotPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupSlotPicker.swift; sourceTree = "<group>"; };
 		16FF3462D09402F14B610CD6 /* VoiceWaveformView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceWaveformView.swift; sourceTree = "<group>"; };
@@ -1458,6 +1462,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		0C733395A4218FC3BE8BE58F /* Host receipt explicit Sources membership */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (HostPreviewReceiptView.swift, );
+			target = E51000040 /* Minis */;
+		};
 		E5EXC0001 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -1472,7 +1481,7 @@
 		AA0838CB2F3CA8A900049557 /* Terminal */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Terminal; sourceTree = "<group>"; };
 		AA8A568C2F6FBB7A00A3E54E /* MinisUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = MinisUITests; sourceTree = "<group>"; };
 		BB1000012F700000000000AA /* MinisTests */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E5EXC0001 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (Standalone, ); path = MinisTests; sourceTree = "<group>"; };
-		E5ACVSYNC0000000000000A1 /* AIChatView */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AIChatView; sourceTree = "<group>"; };
+		E5ACVSYNC0000000000000A1 /* AIChatView */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0C733395A4218FC3BE8BE58F /* Host receipt explicit Sources membership */, ); explicitFileTypes = {}; explicitFolders = (); path = AIChatView; sourceTree = "<group>"; };
 		E5CVSYNC00000000000000A1 /* ContentView */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ContentView; sourceTree = "<group>"; };
 		E5MDSYNC00000000000000A1 /* Markdown */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Markdown; sourceTree = "<group>"; };
 		E5TH00012 /* MinisTestHost */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = MinisTestHost; sourceTree = "<group>"; };
@@ -2393,6 +2402,7 @@
 				E5VMC0015 /* AIChatViewModel+Persistence.swift */,
 				E5VMC0016 /* AIChatViewModel+BackgroundTask.swift */,
 				E5VMC0017 /* AIChatViewModel+ConcurrentTools.swift */,
+				83ECA1B12BE30DA234C5E278 /* MinisPreviewReceipt.swift */,
 				E53000014 /* ChatStore.swift */,
 				E5CSSPL001R /* ChatStore+Schema.swift */,
 				E5CSSPL002R /* ChatStore+SessionCRUD.swift */,
@@ -2569,6 +2579,7 @@
 			isa = PBXGroup;
 			children = (
 				E5ACVSYNC0000000000000A1 /* AIChatView */,
+				D49E38270E28D67665286267 /* HostPreviewReceiptView.swift */,
 				E5F200011 /* MarkdownPrepRegex.swift */,
 				E5F200012 /* MinisMediaViews.swift */,
 				E5F200013 /* AssistantBlockView.swift */,
@@ -3244,6 +3255,8 @@
 				E5VMC0005 /* AIChatViewModel+Persistence.swift in Sources */,
 				E5VMC0006 /* AIChatViewModel+BackgroundTask.swift in Sources */,
 				E5VMC0007 /* AIChatViewModel+ConcurrentTools.swift in Sources */,
+				B863902B44807AE98D692379 /* MinisPreviewReceipt.swift in Sources */,
+				77D423946B4F3251BECB79B0 /* HostPreviewReceiptView.swift in Sources */,
 				E5LD00001 /* ToolLoopDetector.swift in Sources */,
 				E5CAL0001 /* CookieAuditLogger.swift in Sources */,
 				E5F200001 /* MarkdownPrepRegex.swift in Sources */,
