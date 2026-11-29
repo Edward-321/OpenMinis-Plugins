@@ -535,6 +535,13 @@ struct AIChatView: View {
     @State var missingMinisFileName: String?
 
     var body: some View {
+        chatPageResponseLifecycle
+    }
+
+    // [T-host-receipt-body-typecheck] Opaque getter boundaries keep each
+    // SwiftUI modifier expression small. State remains on AIChatView;
+    // the existing AnyView content and modifier order are unchanged.
+    private var chatPageContent: some View {
         // [T-ios-chat-body-stack-erase] Type-erase the page's content before
         // the ~80-modifier chain below. Most of those modifiers (.sheet,
         // .onChange, .onReceive, .alert, ...) return an opaque `some View`
@@ -757,6 +764,11 @@ struct AIChatView: View {
             // Full-screen kernel boot overlay
             kernelBootOverlay
         })
+
+    }
+
+    private var chatPageNavigation: some View {
+        chatPageContent
         .background(ChatColors.background)
         .onDrop(of: [.image, .movie, .fileURL, .data], isTargeted: $isDropTargeted) { providers in
             handleDropProviders(providers)
@@ -818,6 +830,11 @@ struct AIChatView: View {
         // [T-ios-navbar-menu-baritem] Outside the equatable host on purpose:
         // its update pass is what refreshes the menu's action closures.
         .background(navBarMenuInstaller)
+
+    }
+
+    private var chatPageSessionDialogs: some View {
+        chatPageNavigation
         .sheet(item: $titlePillEditSession) { session in
             SessionEditSheet(session: session) { newTitle, newCategory in
                 Task {
@@ -974,6 +991,11 @@ struct AIChatView: View {
             Text(AppLocalized("Messages above this point will be compacted into a summary. This cannot be undone."))
         }
         .offloadPermissionDialog()
+
+    }
+
+    private var chatPageMediaPreviews: some View {
+        chatPageSessionDialogs
         .environment(\.openMinisURL, OpenMinisURLAction { url in
             handleMinisURLTap(url)
         })
@@ -1078,6 +1100,11 @@ struct AIChatView: View {
             }
             MinisOpenURLBroker.shared.consume()
         }
+
+    }
+
+    private var chatPageReceiptPreview: some View {
+        chatPageMediaPreviews
         .onReceive(MinisPreviewReceiptBroker.shared.$pending.compactMap { $0 }.receive(on: RunLoop.main)) { item in
             guard item.sessionID == vm.sessionId else { return }
             let broker = MinisPreviewReceiptBroker.shared
@@ -1125,6 +1152,11 @@ struct AIChatView: View {
         .sheet(item: $receiptPreview) { item in
             HostPreviewReceiptView(presentation: item)
         }
+
+    }
+
+    private var chatPageBrowserPreviews: some View {
+        chatPageReceiptPreview
         .sheet(item: $previewHTMLFile) { fileURL in
             MinisHTMLPreviewView(fileURL: fileURL, onExpand: { _ in
                 fullBrowserIsLocal = true
@@ -1181,6 +1213,11 @@ struct AIChatView: View {
                   target.sessionId == vm.sessionId else { return }
             openSharePicker(selecting: target.messageId)
         }
+
+    }
+
+    private var chatPageSessionSheets: some View {
+        chatPageBrowserPreviews
         .sheet(isPresented: $showSessionSkills) {
             // Pass the real id (nil for a draft) plus an ensure-session closure
             // so a pre-first-message toggle binds its override to the session
@@ -1260,6 +1297,11 @@ struct AIChatView: View {
                 }
             }
         }
+
+    }
+
+    private var chatPageAttachmentPickers: some View {
+        chatPageSessionSheets
         .fullScreenCover(isPresented: $showTerminal) {
             terminalInitCommand = nil
         } content: {
@@ -1380,6 +1422,11 @@ struct AIChatView: View {
                 minisLogger.error("File import failed: \(error.localizedDescription)")
             }
         }
+
+    }
+
+    private var chatPageEntryLifecycle: some View {
+        chatPageAttachmentPickers
         // [T-minisurl-wrong-active-session] A draft opened from the UI has
         // sessionId nil at onAppear; when send() creates the real session,
         // adopt it as the frontmost one here — this view being mounted IS the
@@ -1532,6 +1579,11 @@ struct AIChatView: View {
             // are correctly skipped.
             tryMarkWorkflowChatReady(reason: "onAppear")
         }
+
+    }
+
+    private var chatPageExitLifecycle: some View {
+        chatPageEntryLifecycle
         .observingQuickActions(modifier: quickActionObserver)
         .onChange(of: vm.sessionId) { _ in
             refreshTitlePillSession()
@@ -1632,6 +1684,11 @@ struct AIChatView: View {
             // Capsule auto-shows whenever audio is loaded — no manual activation needed.
             minisLogger.info("🔑DRAFT AIChatView.onDisappear vm=\(vm.vmInstanceId) sessionId=\(sessionId ?? "nil") draftId=\(draftId ?? "nil") vm.sessionId=\(vm.sessionId ?? "nil") vm.isProcessing=\(vm.isProcessing)")
         }
+
+    }
+
+    private var chatPageSceneLifecycle: some View {
+        chatPageExitLifecycle
         // [T-voice-bg-fg-gap] Structural immunity: while the voice panel is up
         // and the transcript editor is NOT open, there is no legitimate keyboard
         // in this subtree — so ignore the keyboard safe-area entirely in that
@@ -1797,6 +1854,11 @@ struct AIChatView: View {
                 speechManager.stopRecording()
             }
         }
+
+    }
+
+    private var chatPageResponseLifecycle: some View {
+        chatPageSceneLifecycle
         .onChange(of: deepLink.showTerminal) { show in
             if show {
                 terminalInitCommand = deepLink.terminalInitCommand
